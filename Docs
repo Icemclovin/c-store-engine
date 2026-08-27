@@ -1,1 +1,56 @@
+## 2. Use Case Specificaties
 
+### UC-01: Record toevoegen of bewerken (`SET`)
+| Onderdeel | Specificatie |
+| :--- | :--- |
+| **ID & Naam** | **UC-01: Record toevoegen of bewerken (`SET`)** |
+| **Actor** | Gebruiker / Ontwikkelaar |
+| **Doel** | Een waarde associëren met een unieke sleutel en opslaan in het geheugen. |
+| **Preconditie** | De C-Store Engine is geïnitialiseerd en de interactieve CLI-prompt is actief. |
+| **Hoofdpad** | 1. Gebruiker voert in: `SET <sleutel> <waarde>`.<br>2. Systeem parseert en valideert de argumenten.<br>3. Systeem berekent de hash van de sleutel.<br>4. Systeem zoekt in de hash-tabel:<br>&nbsp;&nbsp;&nbsp;&nbsp;- *Bestaat al:* Waarde wordt overschreven.<br>&nbsp;&nbsp;&nbsp;&nbsp;- *Bestaat niet:* Nieuw knooppunt wordt dynamisch gealloceerd (`malloc`).<br>5. Systeem toont: `OK`. |
+| **Uitzonderingen** | **2a. Onjuiste syntaxis:** Toon `(error) ERR wrong number of arguments for 'SET' command`.<br>**4a. Geheugentekort:** Toon `(error) ERR out of memory`. |
+| **Postconditie** | Sleutel-waarde paar staat in het werkgeheugen (RAM). |
+
+### UC-02: Record opvragen (`GET`)
+| Onderdeel | Specificatie |
+| :--- | :--- |
+| **ID & Naam** | **UC-02: Record opvragen (`GET`)** |
+| **Actor** | Gebruiker / Ontwikkelaar |
+| **Doel** | Opgeslagen waarde behorende bij een unieke sleutel ophalen. |
+| **Preconditie** | De CLI-prompt is actief. |
+| **Hoofdpad** | 1. Gebruiker voert in: `GET <sleutel>`.<br>2. Systeem berekent hashcode en zoekt in de hash-tabel ($O(1)$).<br>3. Systeem vindt het record en toont: `"<waarde>"`. |
+| **Uitzonderingen** | **2a. Geen sleutel opgegeven:** Toon `(error) ERR wrong number of arguments`.<br>**3a. Niet gevonden:** Toon `(nil)`. |
+| **Postconditie** | Geheugenstatus blijft ongewijzigd. |
+
+### UC-03: Record verwijderen (`DEL`)
+| Onderdeel | Specificatie |
+| :--- | :--- |
+| **ID & Naam** | **UC-03: Record verwijderen (`DEL`)** |
+| **Actor** | Gebruiker / Ontwikkelaar |
+| **Doel** | Record definitief wissen en dynamisch geheugen vrijgeven (`free()`). |
+| **Preconditie** | De CLI-prompt is actief. |
+| **Hoofdpad** | 1. Gebruiker voert in: `DEL <sleutel>`.<br>2. Systeem lokaliseert het knooppunt in de hash-tabel.<br>3. Systeem ontkoppelt het knooppunt en roept `free()` aan.<br>4. Systeem toont: `(integer) 1`. |
+| **Uitzonderingen** | **2a. Sleutel niet gevonden:** Systeem toont `(integer) 0`. |
+| **Postconditie** | Geheugen is opgeruimd zonder leaks. |
+
+### UC-04: Sleuteloverzicht opvragen (`KEYS`)
+| Onderdeel | Specificatie |
+| :--- | :--- |
+| **ID & Naam** | **UC-04: Sleuteloverzicht opvragen (`KEYS`)** |
+| **Actor** | Gebruiker / Ontwikkelaar |
+| **Doel** | Lijst van alle actieve sleutels in de database tonen. |
+| **Preconditie** | De CLI-prompt is actief. |
+| **Hoofdpad** | 1. Gebruiker voert in: `KEYS`.<br>2. Systeem itereert door de buckets en print alle sleutelnamen.<br>3. Systeem toont totaal aantal gevonden records. |
+| **Uitzonderingen** | **2a. Tabel is leeg:** Systeem toont `(empty list or set)`. |
+| **Postconditie** | Geheugen blijft ongewijzigd. |
+
+### UC-05: Database persistent opslaan (`SAVE`)
+| Onderdeel | Specificatie |
+| :--- | :--- |
+| **ID & Naam** | **UC-05: Database persistent opslaan (`SAVE`)** |
+| **Actor** | Gebruiker / Ontwikkelaar |
+| **Doel** | Actuele RAM-inhoud wegschrijven naar een binair snapshot-bestand (`dump.dat`). |
+| **Preconditie** | De CLI-prompt is actief en schijftoegang is toegestaan. |
+| **Hoofdpad** | 1. Gebruiker voert in: `SAVE`.<br>2. Systeem opent `dump.dat` in binaire modus (`wb`).<br>3. Systeem serialiseert records met `fwrite()`.<br>4. Systeem sluit bestand (`fclose()`) en toont: `OK - DB saved on disk`. |
+| **Uitzonderingen** | **2a. Schrijffout:** Toon `(error) ERR could not write dump file to disk`. |
+| **Postconditie** | Er staat een persistente kopie op de harde schijf. |
